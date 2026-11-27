@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>บอสดีลเดือด ออนไลน์</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;700&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ห้องประชุมบอร์ดใหญ่ — ดีลเดือด เสียงดัง ขี้เล่น
+   IDEA: กระดานเกมจริงวางบนโต๊ะผ้าสักหลาดม่วง ช่องสีครีม ป้ายดีลเขียวเงิน
+   PICTURE: กระดาน 16 ช่องรอบกรอบ ตรงกลางคือป้ายดีลปัจจุบันกับลูกเต๋า
+   COLOUR and TYPE: ม่วงเข้มกรอบ, ครีมช่อง, เขียวเงินเป็นจุดเน้น; Kanit หัวข้อ Sarabun เนื้อ
+   LAYOUT: กระดานซ้าย แผงเจรจาขวา มือการ์ดด้านล่าง; จอแคบเรียงซ้อน */
+:root{color-scheme:light dark;--bg:light-dark(#efe9f7,#150f22);--felt:light-dark(#4a3373,#2a1c45);--cell:light-dark(#f7f1e3,#2c2540);--ink:light-dark(#1e1630,#efe8fb);--mut:light-dark(#6b5f80,#a89cc0);--card:light-dark(#fff,#211a33);--line:light-dark(#d9cfe8,#3b3157);--money:#2f8f3a;--hot:#e2453c;
+--r:#d8443a;--y:#e8b21c;--b:#3aa0dc;--o:#ee7a22;--p:#8c4fc4;--g:#3d9a46}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sarabun,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.k{font-family:Kanit,Sarabun,sans-serif;margin:0;line-height:1.1}
+h1{font-size:clamp(28px,5vw,44px);color:#fff}h2{font-size:20px;margin-bottom:8px}
+header{background:var(--felt);padding:18px max(4vw,14px);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+header .sub{color:#d8cdef;font-size:14px}
+main{max-width:1240px;margin:0 auto;padding:16px max(3vw,12px) 40px}
+button,select,input{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:6px 14px}
+button{cursor:pointer;font-family:Kanit,sans-serif;font-weight:500}
+button.go{background:var(--money);border-color:var(--money);color:#fff}button.bad{background:var(--hot);border-color:var(--hot);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.panel{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lobby{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));margin-top:8px}
+.game{display:grid;gap:16px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}}
+.board{background:var(--felt);border-radius:18px;padding:10px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:6px;aspect-ratio:1;box-shadow:0 10px 30px #0004}
+.cell{background:var(--cell);border-radius:9px;padding:5px;position:relative;display:flex;flex-direction:column;justify-content:space-between;font-size:clamp(10px,1.6vw,14px);border:3px solid transparent}
+.cell .top{display:flex;white-space:nowrap;gap:2px;justify-content:space-between;font-family:Kanit;font-weight:700}
+.cell.here{border-color:var(--y);box-shadow:0 0 0 3px #e8b21c55}
+.cell.done{background:light-dark(#cfe6c8,#244a2c)}
+.dots{display:flex;flex-wrap:wrap;gap:3px}.dot{width:clamp(10px,2vw,18px);aspect-ratio:1;border-radius:50%;border:2px solid #0002}
+.dot.opt{width:clamp(7px,1.3vw,12px);opacity:.75}
+.stamp{position:absolute;inset:auto 4px 4px auto;background:var(--money);color:#fff;border-radius:6px;padding:0 5px;font-family:Kanit;font-size:.85em}
+.pawn{position:absolute;top:-8px;left:50%;translate:-50%;font-size:clamp(16px,3vw,26px);filter:drop-shadow(0 2px 2px #0006)}
+.num{color:var(--mut);font-size:.8em;font-weight:500}
+.center{grid-area:2/2/5/5;border-radius:14px;background:radial-gradient(circle at 50% 40%,#5b4290,#2a1c45);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:10px}
+.deal{background:linear-gradient(160deg,#eef6ff,#cfe3f6);color:#1e2a44;border-radius:12px;padding:10px 18px;box-shadow:0 6px 14px #0005;font-family:Kanit}
+.deal b{font-size:clamp(22px,4vw,36px);display:block}
+.die{font-size:clamp(26px,5vw,44px);line-height:1}
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 10px 2px 3px;background:var(--bg);font-size:14px;white-space:nowrap}
+.chip i{width:16px;height:16px;border-radius:50%;display:inline-block}
+.players{display:grid;gap:8px}
+.pl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 10px;border-radius:12px;border:1.5px solid var(--line)}
+.pl.turn{border-color:var(--y);background:light-dark(#fff8e0,#2d2610)}
+.pl .m{font-family:Kanit;color:var(--money);font-size:18px;white-space:nowrap}
+.badge{font-size:12px;background:var(--felt);color:#fff;border-radius:6px;padding:1px 6px;font-family:Kanit}
+.hand{display:flex;flex-wrap:wrap;gap:8px}
+.cd{width:78px;min-height:104px;border-radius:10px;padding:6px;font-size:13px;font-family:Kanit;color:#fff;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 3px 8px #0003;text-align:center}
+.cd .ic{font-size:26px}
+table{border-collapse:collapse;width:100%}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
+.log{max-height:220px;overflow:auto;font-size:14px;color:var(--mut);display:flex;flex-direction:column-reverse}
+.toast{position:fixed;left:50%;bottom:20px;translate:-50%;background:var(--hot);color:#fff;padding:10px 18px;border-radius:12px;font-family:Kanit;z-index:9;max-width:90vw}
+.note{font-size:14px;color:var(--mut)}
+.stack{display:grid;gap:14px;align-content:start}
+input.off{width:90px}
+@media (prefers-reduced-motion:no-preference){.cell.here{animation:pulse 1.6s infinite}@keyframes pulse{50%{box-shadow:0 0 0 7px #e8b21c33}}}
+</style></head><body>
+<header><div><h1>บอสดีลเดือด!</h1><div class="sub">เกมเจรจาธุรกิจ 3–6 คน ออนไลน์กับเพื่อน · ดัดแปลงกติกาจาก I'm the Boss! (Sid Sackson)</div></div><div class="row" id="hdr"></div></header>
+<main id="app"></main>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+// ===== Boss Deal: pure game logic (event-sourced reducer) =====
+const COLORS = ['r','y','b','o','p','g'];
+const CNAME = {r:'สื่อ',y:'การเงิน',b:'วิทยาศาสตร์',o:'กฎหมาย',p:'การเมือง',g:'เทคโนโลยี'};
+const CTH = {r:'แดง',y:'เหลือง',b:'ฟ้า',o:'ส้ม',p:'ม่วง',g:'เขียว'};
+const SPACES = [
+  {n:2,m:3,main:['b','r'],opt:[]},
+  {n:3,m:4,main:['p','y'],opt:['g','o']},
+  {n:5,m:6,main:['r','y','b'],opt:['o','p','g']},
+  {n:4,m:5,main:['g','o'],opt:['r','b','y']},
+  {n:2,m:2,main:['y'],opt:['g','p']},
+  {n:3,m:4,main:['o','b'],opt:['r','p']},
+  {n:4,m:6,main:['r','p','g'],opt:['y','o']},
+  {n:3,m:3,main:['g'],opt:['y','b','o']},
+  {n:5,m:7,main:['b','o'],opt:['r','y','p','g']},
+  {n:2,m:3,main:['p','g'],opt:[]},
+  {n:4,m:5,main:['y','o'],opt:['r','b','p','g']},
+  {n:3,m:4,main:['r','b'],opt:['o','g']},
+  {n:6,m:8,main:['r','y','b','o','p','g'],opt:[]},
+  {n:2,m:3,main:['o'],opt:['r','y']},
+  {n:4,m:5,main:['p','b'],opt:['y','g','o']},
+  {n:3,m:4,main:['y','r'],opt:['b','g']},
+];
+const DEAL_VALUE = [0,2,2,2,3,3,3,4,4,4,5,5,5,6,6,6]; // ล้าน, index = เลขดีล
+const HAND_MAX = 12;
+
+function rng(s){ // mulberry32
+  return function(){ s|=0; s=s+0x6D2B79F5|0; let t=Math.imul(s^s>>>15,1|s); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+}
+function rand(S){ const r = rng(S.seed + S.rc*7919)(); S.rc++; return r; }
+function shuffle(S, a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(rand(S)*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function die(S){ return 1+Math.floor(rand(S)*6); }
+
+function buildDeck(){
+  const d=[];
+  for(const c of COLORS){ for(let i=0;i<4;i++) d.push('F'+c); for(let i=0;i<3;i++) d.push('T'+c); }
+  for(let i=0;i<3;i++) d.push('T*');
+  for(let i=0;i<10;i++) d.push('B');
+  for(let i=0;i<33;i++) d.push('D');
+  for(let i=0;i<10;i++) d.push('S');
+  return d; // 98
+}
+function cardName(c){
+  if(c[0]==='F') return 'ทีม'+CNAME[c[1]];
+  if(c[0]==='T') return c[1]==='*'? 'เดินทาง (ขาว)' : 'เดินทาง'+CTH[c[1]];
+  return {B:'บอส',D:'ซื้อตัว',S:'หยุด'}[c];
+}
+
+function newState(){ return {phase:'none',players:[],log:[],rc:0,seed:1}; }
+function pidx(S,id){ return S.players.findIndex(p=>p.id===id); }
+function log(S,m){ S.log.push(m); if(S.log.length>80) S.log.shift(); }
+function draw(S,p,n){
+  const P=S.players[p];
+  for(let i=0;i<n && P.hand.length<HAND_MAX;i++){
+    if(!S.deck.length){ if(!S.discard.length) return; S.deck=shuffle(S,S.discard); S.discard=[]; log(S,'สับกองทิ้งเป็นกองจั่วใหม่'); }
+    P.hand.push(S.deck.pop());
+  }
+}
+function takeCard(S,p,card){ const h=S.players[p].hand, i=h.indexOf(card); if(i<0) return false; h.splice(i,1); S.discard.push(card); return true; }
+function nm(S,p){ return S.players[p]?.name||'?'; }
+
+// ผู้ที่ใช้ทีมสี c ในดีลนี้ได้
+function providers(S,c){
+  const N=S.neg, out=new Set();
+  const o=S.tiles[c];
+  if(o!=null && !N.travel[c]) out.add(o);
+  for(const p of (N.extra[c]||[])) out.add(p);
+  return [...out];
+}
+function payout(S){ return DEAL_VALUE[S.dealNo]*SPACES[S.neg.space].m; }
+
+// ตรวจว่าปิดดีลได้ไหม -> คืนข้อความผิดพลาด หรือ null
+function closeProblem(S){
+  const N=S.neg, sp=SPACES[N.space], inc=N.include||[];
+  if(inc.length!==sp.n) return `ต้องเลือกทีมให้ครบ ${sp.n} ทีม (ตอนนี้ ${inc.length})`;
+  for(const c of sp.main) if(!inc.includes(c)) return `ต้องมีทีม${CNAME[c]} (ทีมหลัก)`;
+  for(const c of inc) if(!sp.main.includes(c)&&!sp.opt.includes(c)) return `ทีม${CNAME[c]} ไม่อยู่ในดีลนี้`;
+  let total=0;
+  for(const k in N.offers) total+=N.offers[k]||0;
+  if(total>payout(S)) return `แบ่งเงินเกินเงินดีล (${total} > ${payout(S)} ล้าน)`;
+  for(const c of inc){
+    const pv=providers(S,c);
+    if(!pv.some(p=>p===N.boss || N.accepted[p])) return `ทีม${CNAME[c]} ยังไม่มีคนตกลง`;
+  }
+  return null;
+}
+function endNeg(S, nextFrom){
+  S.neg=null; S.step='start';
+  S.turn=(nextFrom+1)%S.players.length;
+  log(S,`ถึงตาของ ${nm(S,S.turn)}`);
+}
+function snap(S){ return JSON.stringify({tiles:S.tiles,neg:{...S.neg,last:null}}); }
+
+function apply(S,a){
+  const p=pidx(S,a.by);
+  const t=a.type;
+  if(t==='create'){
+    if(S.phase!=='none') return 'มีห้องแล้ว';
+    S.phase='lobby'; S.seed=a.seed|0; S.host=a.by;
+    S.players=[{id:a.by,name:String(a.name||'ผู้เล่น').slice(0,16),money:0,hand:[]}];
+    log(S,`${S.players[0].name} สร้างห้อง`); return;
+  }
+  if(t==='join'){
+    if(S.phase!=='lobby') return 'เกมเริ่มแล้ว';
+    if(p>=0) return 'อยู่ในห้องแล้ว';
+    if(S.players.length>=6) return 'ห้องเต็ม (6 คน)';
+    S.players.push({id:a.by,name:String(a.name||'ผู้เล่น').slice(0,16),money:0,hand:[]});
+    log(S,`${a.name} เข้าห้อง`); return;
+  }
+  if(t==='start'){
+    if(S.phase!=='lobby'||a.by!==S.host) return 'เฉพาะเจ้าของห้อง';
+    const n=S.players.length; if(n<3) return 'ต้องมีอย่างน้อย 3 คน';
+    shuffle(S,S.players);
+    const cols=shuffle(S,[...COLORS]);
+    S.tiles={}; for(const c of COLORS) S.tiles[c]=null;
+    cols.forEach((c,i)=>{ if(n===3) S.tiles[c]=i%3; else if(i<n) S.tiles[c]=i; });
+    S.deck=shuffle(S,buildDeck()); S.discard=[];
+    for(let i=0;i<n;i++) draw(S,i,5);
+    S.phase='play'; S.turn=0; S.step='start'; S.pos=0; S.dealNo=1; S.done={}; S.neg=null; S.lastRoll=null;
+    log(S,`เริ่มเกม! ${nm(S,0)} เล่นก่อน`); return;
+  }
+  if(S.phase!=='play') return 'เกมยังไม่เริ่ม';
+  if(p<0) return 'ไม่ได้อยู่ในเกม';
+  const N=S.neg;
+
+  if(t==='roll'){
+    if(N||p!==S.turn||S.step!=='start') return 'ยังทอยไม่ได้';
+    const d=die(S); S.lastRoll=d; S.pos=(S.pos+d)%16; S.step='moved';
+    log(S,`${nm(S,p)} ทอยได้ ${d} → ช่อง ${S.pos+1}`); return;
+  }
+  if(t==='draw'){
+    if(N||p!==S.turn||S.step!=='moved') return 'จั่วไม่ได้ตอนนี้';
+    draw(S,p,3); log(S,`${nm(S,p)} จั่วการ์ด`);
+    S.turn=(p+1)%S.players.length; S.step='start'; log(S,`ถึงตาของ ${nm(S,S.turn)}`); return;
+  }
+  if(t==='open'){
+    if(N||p!==S.turn) return 'เปิดเจรจาไม่ได้';
+    if(S.done[S.pos]) return 'ช่องนี้ปิดดีลไปแล้ว';
+    const sp=SPACES[S.pos];
+    S.neg={space:S.pos,boss:p,travel:{},extra:{},include:[...sp.main],offers:{},accepted:{},last:null};
+    log(S,`${nm(S,p)} เปิดเจรจาดีล #${S.dealNo} (${payout(S)} ล้าน)`); return;
+  }
+  if(!N) return 'ไม่มีการเจรจา';
+
+  if(t==='family'){
+    const c=a.c; if(!COLORS.includes(c)) return 'สีผิด';
+    if((N.extra[c]||[]).includes(p)) return 'ลงไปแล้ว';
+    if(!takeCard(S,p,'F'+c)) return 'ไม่มีการ์ดนี้';
+    (N.extra[c]=N.extra[c]||[]).push(p);
+    log(S,`${nm(S,p)} ลงการ์ดทีม${CNAME[c]}`); return;
+  }
+  if(t==='travel'){
+    const c=a.c, card=a.card; if(!COLORS.includes(c)) return 'สีผิด';
+    if(card!=='T*' && card!=='T'+c) return 'สีการ์ดไม่ตรง';
+    const before=snap(S);
+    if(a.target==='tile'){
+      if(S.tiles[c]==null||N.travel[c]) return 'ส่งเดินทางไม่ได้';
+      if(!takeCard(S,p,card)) return 'ไม่มีการ์ดนี้';
+      N.travel[c]=true;
+      log(S,`${nm(S,p)} ส่งนักลงทุนทีม${CNAME[c]} (${nm(S,S.tiles[c])}) ไปเที่ยว ✈`);
+    } else {
+      const q=a.target|0, arr=N.extra[c]||[];
+      if(!arr.includes(q)) return 'ไม่มีการ์ดทีมนั้น';
+      if(!takeCard(S,p,card)) return 'ไม่มีการ์ดนี้';
+      arr.splice(arr.indexOf(q),1); delete N.accepted[q];
+      log(S,`${nm(S,p)} ส่งการ์ดทีม${CNAME[c]} ของ ${nm(S,q)} ไปเที่ยว ✈`);
+    }
+    for(const q in N.accepted) if(!providersOf(S,+q).length) delete N.accepted[q];
+    N.last={type:'travel',by:p,snap:before}; return;
+  }
+  if(t==='boss'){
+    if(p===N.boss) return 'คุณเป็นบอสอยู่แล้ว';
+    const before=snap(S);
+    if(!takeCard(S,p,'B')) return 'ไม่มีการ์ดบอส';
+    N.boss=p; N.offers={}; N.accepted={};
+    log(S,`"อย่าซ่ากับบอส!" ${nm(S,p)} ยึดตำแหน่งบอส`);
+    N.last={type:'boss',by:p,snap:before}; return;
+  }
+  if(t==='buyout'){
+    const c=a.c; if(!COLORS.includes(c)) return 'สีผิด';
+    const h=S.players[p].hand; if(h.filter(x=>x==='D').length<3) return 'ต้องมีการ์ดซื้อตัว 3 ใบ';
+    if(S.tiles[c]===p) return 'เป็นของคุณอยู่แล้ว';
+    const free=COLORS.filter(k=>S.tiles[k]==null);
+    if(free.length && S.tiles[c]!=null) return 'ต้องซื้อตัวนักลงทุนที่ไม่มีเจ้าของก่อน';
+    const before=snap(S);
+    for(let i=0;i<3;i++) takeCard(S,p,'D');
+    const old=S.tiles[c]; S.tiles[c]=p; delete N.travel[c];
+    if(old!=null) delete N.accepted[old];
+    log(S,`${nm(S,p)} ซื้อตัวนักลงทุนทีม${CNAME[c]}${old!=null?' จาก '+nm(S,old):''}`);
+    N.last={type:'buyout',by:p,snap:before}; return;
+  }
+  if(t==='stop'){
+    if(!N.last) return 'ไม่มีอะไรให้หยุด';
+    if(N.last.by===p) return 'หยุดการ์ดตัวเองไม่ได้';
+    if(!takeCard(S,p,'S')) return 'ไม่มีการ์ดหยุด';
+    const o=JSON.parse(N.last.snap), what=N.last.type;
+    S.tiles=o.tiles; S.neg=o.neg; S.neg.last=null;
+    log(S,`🛑 ${nm(S,p)} เล่นการ์ดหยุด! ยกเลิกการ์ด${{travel:'เดินทาง',boss:'บอส',buyout:'ซื้อตัว'}[what]}`); return;
+  }
+  if(t==='setdeal'){
+    if(p!==N.boss) return 'เฉพาะบอส';
+    const sp=SPACES[N.space];
+    N.include=(a.include||[]).filter(c=>sp.main.includes(c)||sp.opt.includes(c)).slice(0,6);
+    const off={}; for(const k in (a.offers||{})){ const v=Math.max(0,Math.min(999,Math.round(+a.offers[k]||0))); if(v>0 && S.players[k]) off[k]=v; }
+    N.offers=off; N.accepted={};
+    log(S,`บอส ${nm(S,p)} ยื่นข้อเสนอใหม่`); return;
+  }
+  if(t==='accept'||t==='reject'){
+    if(p===N.boss) return 'บอสไม่ต้องตอบ';
+    if(t==='accept'){ if(!providersOf(S,p).length) return 'คุณไม่มีทีมที่เกี่ยวข้อง'; N.accepted[p]=true; log(S,`${nm(S,p)} ตกลง ✔`); }
+    else { delete N.accepted[p]; log(S,`${nm(S,p)} ปฏิเสธ ✘`); }
+    return;
+  }
+  if(t==='close'){
+    if(p!==N.boss) return 'เฉพาะบอส';
+    const err=closeProblem(S); if(err) return err;
+    const pay=payout(S); let given=0;
+    for(const k in N.offers){ const q=+k; if(q===N.boss||!N.accepted[q]) continue; S.players[q].money+=N.offers[k]; given+=N.offers[k]; }
+    S.players[N.boss].money+=pay-given;
+    log(S,`🤝 ปิดดีล #${S.dealNo} ได้ ${pay} ล้าน! บอส ${nm(S,N.boss)} เก็บ ${pay-given} ล้าน`);
+    S.done[N.space]=S.dealNo;
+    const no=S.dealNo; S.dealNo++;
+    const boss=N.boss;
+    if(no>=10){
+      const d=no>=15?0:die(S);
+      if(no>=15 || d<=no-9){ S.phase='over'; S.neg=null; log(S, no>=15?'ดีลครบ 15 — จบเกม!':`ทอยได้ ${d} — จบเกม!`); return; }
+      log(S,`ทอยเช็กจบเกมได้ ${d} — เล่นต่อ`);
+    }
+    endNeg(S,boss); return;
+  }
+  if(t==='fail'){
+    if(p!==N.boss) return 'เฉพาะบอส';
+    log(S,`💥 การเจรจาล้มเหลว`); endNeg(S,N.boss); return;
+  }
+  return 'คำสั่งไม่รู้จัก';
+}
+function providersOf(S,p){ // สีที่ผู้เล่น p ใช้ได้ในดีลนี้
+  if(!S.neg) return [];
+  return COLORS.filter(c=>providers(S,c).includes(p));
+}
+function replay(actions){
+  const S=newState(); const errs=[];
+  for(const a of actions){ const e=apply(S,a); if(e) errs.push([a,e]); }
+  return {S,errs};
+}
+if(typeof module!=='undefined') module.exports={COLORS,CNAME,CTH,SPACES,DEAL_VALUE,apply,replay,newState,providers,providersOf,payout,closeProblem,cardName};
+
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RING=[[0,0],[0,1],[0,2],[0,3],[0,4],[1,4],[2,4],[3,4],[4,4],[4,3],[4,2],[4,1],[4,0],[3,0],[2,0],[1,0]];
+const ICON={F:'👔',T:'✈',B:'👑',D:'🤝',S:'🛑'};
+const CBG={B:'#6d3fb0',D:'#3d9a46',S:'#c8322b'};
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+let me=ls.get('boss_pid'); if(!me){me='P'+Math.random().toString(36).slice(2,10);ls.set('boss_pid',me)}
+let mode=null, room=null, actions=[], S=null, viewer=0, draft=null, note='';
+let peer=null, conns=[], hostConn=null, isHost=false;
+const PREFIX='bossdeal-th-v1-';
+const db=true;
+
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2800)}
+function recompute(){actions.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);S=replay(actions).S;render()}
+function seq(){return String(actions.length).padStart(6,'0')+'-'+Math.random().toString(36).slice(2,6)}
+function myId(){return mode==='local'?(S&&S.players[viewer]?S.players[viewer].id:'L0'):me}
+function persist(){if(isHost)ls.set('boss_host_'+room,JSON.stringify(actions))}
+function broadcast(){for(const c of conns)if(c.open)try{c.send({t:'all',actions})}catch(e){}}
+function hostApply(a){const st=replay(actions).S;const err=apply(st,{...a});if(err)return err;a.id=seq();actions.push(a);persist();broadcast();recompute();return null}
+function act(type,x={}){
+  const a={by:myId(),type,...x};
+  const err=apply(replay(actions).S,{...a});
+  if(err){toast(err);return false}
+  if(mode==='local'||isHost){hostApply(a);return true}
+  if(hostConn&&hostConn.open){hostConn.send({t:'act',a});return true}
+  toast('ยังเชื่อมต่อห้องไม่ได้ รอสักครู่');return false;
+}
+function closePeer(){try{peer&&peer.destroy()}catch(e){}peer=null;conns=[];hostConn=null}
+function hostRoom(code,first){
+  closePeer();isHost=true;mode='online';room=code;
+  try{actions=JSON.parse(ls.get('boss_host_'+code)||'[]')}catch(e){actions=[]}
+  ls.set('boss_hosting',code);try{location.hash=code}catch(e){}
+  note='กำลังเปิดห้อง…';recompute();
+  if(first&&!actions.length)hostApply(first);
+  peer=new Peer(PREFIX+code);
+  peer.on('open',()=>{note='';render()});
+  peer.on('connection',c=>{conns.push(c);c.on('open',()=>c.send({t:'all',actions}));
+    c.on('data',d=>{if(d&&d.t==='act'&&d.a&&typeof d.a==='object'){const err=hostApply({...d.a});if(err&&c.open)c.send({t:'err',msg:err})}});
+    c.on('close',()=>{conns=conns.filter(z=>z!==c)})});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+  peer.on('error',e=>{if(e.type==='unavailable-id'){note='เปิดห้องซ้ำไม่ได้ (อาจเปิดหน้าเกมไว้ 2 แท็บ) — ปิดแท็บอื่นแล้วรีเฟรช'}else if(e.type!=='peer-unavailable'){note='เชื่อมต่อมีปัญหา: '+e.type}render()});
+}
+function joinRoom(code){
+  closePeer();isHost=false;mode='online';room=code;actions=[];S=null;note='กำลังเชื่อมต่อห้อง…';
+  try{location.hash=code}catch(e){}render();
+  peer=new Peer();
+  peer.on('open',()=>{hostConn=peer.connect(PREFIX+code,{reliable:true});
+    hostConn.on('data',d=>{if(d&&d.t==='all'&&Array.isArray(d.actions)){note='';actions=d.actions;recompute()}else if(d&&d.t==='err')toast(String(d.msg))});
+    hostConn.on('close',()=>{if(room!==code||isHost)return;note='หลุดจากห้อง กำลังต่อใหม่…';render();setTimeout(()=>{if(room===code&&!isHost)joinRoom(code)},2500)})});
+  peer.on('error',e=>{if(e.type==='peer-unavailable')note='ไม่พบห้องนี้ หรือเจ้าของห้องปิดหน้าเกมไปแล้ว';else note='เชื่อมต่อมีปัญหา: '+e.type;render()});
+}
+const dot=(c,o)=>`<span class="dot${o?' opt':''}" style="background:var(--${c})" title="${CNAME[c]}"></span>`;
+const chip=c=>`<span class="chip"><i style="background:var(--${c})"></i>${CNAME[c]}</span>`;
+function cardHtml(c){const bg=c[0]==='F'||c[0]==='T'&&c[1]!=='*'?`var(--${c[1]})`:c==='T*'?'#8a94a6':CBG[c];return `<div class="cd" style="background:${bg}"><span class="ic">${ICON[c[0]]}</span><span>${esc(cardName(c))}</span></div>`}
+
+function render(){
+  const H=$('#hdr');
+  H.innerHTML=room&&mode==='online'?`<span class="sub">ห้อง <b class="k" style="font-size:22px;color:#fff">${esc(room)}</b></span><button id="cp">คัดลอกลิงก์ชวนเพื่อน</button><button id="lv">ออกจากห้อง</button>`:mode==='local'?`<button id="lv">กลับหน้าแรก</button>`:'';
+  if($('#cp'))$('#cp').onclick=()=>{const u=location.href.split('#')[0]+'#'+room;navigator.clipboard.writeText(u).then(()=>toast('คัดลอกลิงก์แล้ว ส่งให้เพื่อนได้เลย'),()=>toast(u))};
+  if($('#lv'))$('#lv').onclick=()=>{closePeer();if(isHost)ls.set('boss_hosting','');isHost=false;room=null;mode=null;S=null;actions=[];try{location.hash=''}catch(e){};render()};
+  const A=$('#app');
+  if(document.activeElement&&document.activeElement.classList.contains('off'))return;
+  if(!mode)return A.innerHTML=homeHtml(),bindHome();
+  if(!S||S.phase==='none')return A.innerHTML=`<div class="panel"><p>${esc(note||'ไม่พบห้องนี้ — ตรวจรหัสอีกครั้ง')}</p></div>`;
+  if(S.phase==='lobby')return A.innerHTML=lobbyHtml(),bindLobby();
+  A.innerHTML=gameHtml();bindGame();
+}
+function homeHtml(){
+  const nmv=esc(ls.get('boss_name')||'');
+  return `<div class="lobby">
+  <div class="panel stack"><h2>เล่นออนไลน์กับเพื่อน</h2>
+   <label>ชื่อของคุณ<br><input id="nm" value="${nmv}" maxlength="16" placeholder="เช่น บอสต้น"></label>
+   <div class="row"><button class="go" id="mk" ${db?'':'disabled'}>สร้างห้องใหม่</button></div>
+   <div class="row"><input id="code" maxlength="5" placeholder="รหัสห้อง 5 ตัว" style="text-transform:uppercase;width:170px"><button id="jn" ${db?'':'disabled'}>เข้าห้อง</button></div>
+   <p class="note">สร้างห้องแล้วกด "คัดลอกลิงก์ชวนเพื่อน" ส่งให้เพื่อน เพื่อนกดลิงก์ก็เข้าห้องได้เลย · คนสร้างห้องต้องเปิดหน้านี้ค้างไว้ตลอดเกม</p></div>
+  <div class="panel stack"><h2>เล่นเครื่องเดียว (ผลัดกันกด)</h2>
+   <textarea id="ln" rows="4" style="font:inherit;border-radius:10px;padding:8px;background:var(--card);color:var(--ink);border:1.5px solid var(--line)" placeholder="ใส่ชื่อผู้เล่นบรรทัดละ 1 คน (3–6 คน)">ต้น\nฝน\nเก่ง</textarea>
+   <div class="row"><button class="go" id="lc">เริ่มเกม</button></div></div>
+  <div class="panel"><h2>กติกาย่อ</h2><p class="note">ตาของคุณ: เปิดเจรจาที่ช่องที่ตัวเดินอยู่ หรือทอยเต๋าเดินแล้วเลือก "เปิดเจรจา" หรือ "จั่ว 3 ใบ" · บอสต้องรวมทีมนักลงทุนให้ครบตามช่อง (จุดใหญ่ = ทีมหลักต้องมี, จุดเล็ก = ทีมเสริม) แล้วเสนอแบ่งเงิน · ทุกคนลงการ์ดได้ตลอดการเจรจา: ทีม (เข้าร่วมแทน), เดินทาง (ส่งทีมไปเที่ยว), บอส (ยึดตำแหน่ง), ซื้อตัว×3 (ยึดป้ายนักลงทุน), หยุด (ยกเลิกการ์ดเดินทาง/บอส/ซื้อตัวล่าสุด) · หลังดีล #10 ทอยเช็กจบเกม ดีล #15 จบแน่นอน · เงินมากสุดชนะ</p></div></div>`;
+}
+function bindHome(){
+  const name=()=>{const v=$('#nm').value.trim()||'ผู้เล่น';ls.set('boss_name',v);return v};
+  if($('#mk'))$('#mk').onclick=()=>{const n=name();const code=Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)]).join('');hostRoom(code,{by:me,type:'create',name:n,seed:Math.floor(Math.random()*1e9)})};
+  if($('#jn'))$('#jn').onclick=()=>{const c=$('#code').value.trim().toUpperCase();if(c.length!==5)return toast('ใส่รหัส 5 ตัว');name();joinRoom(c)};
+  $('#lc').onclick=()=>{const ns=$('#ln').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,6);if(ns.length<3)return toast('ต้องมี 3–6 คน');closePeer();isHost=false;mode='local';actions=[];S=null;viewer=0;
+    const mk=(by,type,x)=>actions.push({id:seq(),by,type,...x});
+    mk('L0','create',{name:ns[0],seed:Math.floor(Math.random()*1e9)});ns.slice(1).forEach((n,i)=>mk('L'+(i+1),'join',{name:n}));mk('L0','start',{});recompute();viewer=S.turn;render()};
+}
+function lobbyHtml(){
+  const inRoom=S.players.some(p=>p.id===me);
+  return `<div class="lobby"><div class="panel stack"><h2>ห้อง ${esc(room)} — รอผู้เล่น (${S.players.length}/6)</h2>
+  <div class="players">${S.players.map(p=>`<div class="pl"><span>👤</span><b>${esc(p.name)}</b>${p.id===S.host?'<span class="badge">เจ้าของห้อง</span>':''}</div>`).join('')}</div>
+  ${inRoom?'':`<button class="go" id="jj">เข้าร่วมเกม</button>`}
+  ${me===S.host?`<button class="go" id="st" ${S.players.length<3?'disabled':''}>เริ่มเกม ${S.players.length<3?'(ต้องมี 3 คนขึ้นไป)':''}</button>`:'<p class="note">รอเจ้าของห้องกดเริ่มเกม…</p>'}
+  <p class="note">ส่งรหัส <b>${esc(room)}</b> ให้เพื่อน หรือกด "คัดลอกลิงก์ชวนเพื่อน" ด้านบน — เพื่อนเปิดลิงก์แล้วกด "เข้าร่วมเกม"</p></div></div>`;
+}
+function bindLobby(){if($('#jj'))$('#jj').onclick=()=>act('join',{name:ls.get('boss_name')||'ผู้เล่น'});if($('#st'))$('#st').onclick=()=>act('start')}
+
+function boardHtml(){
+  const cells=SPACES.map((sp,i)=>{const [r,c]=RING[i];return `<div class="cell${S.pos===i?' here':''}${S.done[i]?' done':''}" style="grid-area:${r+1}/${c+1}">
+   <div class="top"><span>${sp.n}👤</span><span class="num">${i+1}</span><span>$×${sp.m}</span></div>
+   <div class="dots">${sp.main.map(c=>dot(c)).join('')}${sp.opt.map(c=>dot(c,1)).join('')}</div>
+   ${S.done[i]?`<span class="stamp">#${S.done[i]}</span>`:''}${S.pos===i?'<span class="pawn">💼</span>':''}</div>`}).join('');
+  const over=S.phase==='over';
+  return `<div class="board">${cells}<div class="center">
+   ${over?'<div class="k" style="font-size:26px">จบเกม!</div>':`<div class="deal">ดีล #${S.dealNo}<b>$${DEAL_VALUE[S.dealNo]} ล้าน</b><small>ต่อ $ หนึ่งอัน</small></div>`}
+   <div class="die">${S.lastRoll?'⚀⚁⚂⚃⚄⚅'[S.lastRoll-1]:'🎲'}</div>
+   <div class="k">${over?'':S.neg?'กำลังเจรจา · บอส '+esc(S.players[S.neg.boss].name):'ตาของ '+esc(S.players[S.turn].name)}</div></div></div>`;
+}
+function playersHtml(){
+  return `<div class="players">${S.players.map((p,i)=>{const tl=COLORS.filter(c=>S.tiles[c]===i);
+   return `<div class="pl${!S.neg&&S.turn===i?' turn':''}"><span>${S.neg&&S.neg.boss===i?'👑':!S.neg&&S.turn===i?'▶':'👤'}</span>
+   <div><b>${esc(p.name)}</b>${p.id===myId()?' <span class="badge">คุณ</span>':''}<div class="row" style="gap:4px">${tl.map(c=>chip(c)).join('')}</div></div>
+   <div style="text-align:right"><div class="m">$${p.money} ล.</div><div class="note">การ์ด ${p.hand.length}</div></div></div>`}).join('')}
+   <p class="note">ป้ายไม่มีเจ้าของ: ${COLORS.filter(c=>S.tiles[c]==null).map(c=>CNAME[c]).join(', ')||'—'}</p></div>`;
+}
+function negHtml(){
+  const N=S.neg,sp=SPACES[N.space],mi=S.players.findIndex(p=>p.id===myId()),isBoss=mi===N.boss;
+  const pay=payout(S);
+  if(!draft||draft.k!==S.dealNo+'-'+N.boss+'-'+S.log.length&&!isBoss||draft.k0!==S.dealNo+'-'+N.boss)draft={k0:S.dealNo+'-'+N.boss,k:S.dealNo+'-'+N.boss+'-'+S.log.length,include:[...N.include],offers:{...N.offers}};
+  const cols=[...sp.main,...sp.opt];
+  const rows=cols.map(c=>{const pv=providers(S,c);const own=S.tiles[c];
+    return `<tr><td>${isBoss?`<input type="checkbox" data-inc="${c}" ${draft.include.includes(c)?'checked':''} ${sp.main.includes(c)?'disabled':''} style="min-height:auto;width:20px;height:20px">`:N.include.includes(c)?'✔':''}</td><td>${chip(c)} <span class="note">${sp.main.includes(c)?'หลัก':'เสริม'}</span></td>
+    <td>${pv.length?pv.map(p=>esc(S.players[p].name)+(p===N.boss?' 👑':N.accepted[p]?' ✔':'')).join(', '):'<span style="color:var(--hot)">ไม่มี</span>'}${N.travel[c]?` <span class="note">(${esc(S.players[own].name)} ✈ ไปเที่ยว)</span>`:''}</td></tr>`}).join('');
+  const others=S.players.map((p,i)=>i).filter(i=>i!==N.boss&&providersOf(S,i).length);
+  const prob=closeProblem(S);
+  let ctl='';
+  if(isBoss){
+    ctl=`<h3 style="margin-top:10px">ข้อเสนอแบ่งเงิน (ล้าน)</h3>${others.length?others.map(i=>`<div class="row"><span style="width:120px">${esc(S.players[i].name)}</span><input class="off" type="number" min="0" max="${pay}" data-off="${i}" value="${draft.offers[i]||0}"> ${N.accepted[i]?'✔ ตกลงแล้ว':N.offers[i]!=null?'รอคำตอบ':''}</div>`).join(''):'<p class="note">ยังไม่มีผู้เล่นอื่นที่มีทีมที่เกี่ยวข้อง</p>'}
+     <div class="row" style="margin-top:8px"><button id="sd">ส่งข้อเสนอ</button><button class="go" id="cl" ${prob?'disabled':''}>ปิดดีล 🤝</button><button class="bad" id="fl">ล้มดีล</button></div>
+     <p class="note">${prob?esc(prob):'พร้อมปิดดีลแล้ว!'}</p>`;
+  } else if(mi>=0&&providersOf(S,mi).length){
+    ctl=`<p>บอสเสนอให้คุณ <b class="k" style="color:var(--money)">$${N.offers[mi]||0} ล้าน</b> ${N.accepted[mi]?'— คุณตกลงแล้ว':''}</p><div class="row"><button class="go" id="ac">ตกลง</button><button id="rj">ปฏิเสธ / ต่อรอง</button></div>`;
+  } else ctl='<p class="note">คุณไม่มีทีมในดีลนี้ — ใช้การ์ดอิทธิพลเพื่อแทรกได้</p>';
+  return `<div class="panel"><h2>🤝 เจรจาดีล #${S.dealNo} · ช่อง ${N.space+1}</h2>
+   <p>ต้องการนักลงทุน <b>${sp.n}</b> ทีม · เงินดีล <b class="k" style="color:var(--money)">$${pay} ล้าน</b> · บอส <b>${esc(S.players[N.boss].name)}</b></p>
+   <table><tr><th></th><th>ทีม</th><th>ผู้ที่ใช้ทีมนี้ได้</th></tr>${rows}</table>${ctl}
+   ${N.last?`<p class="note">การ์ดล่าสุดที่หยุดได้: ${({travel:'เดินทาง',boss:'บอส',buyout:'ซื้อตัว'})[N.last.type]} โดย ${esc(S.players[N.last.by].name)}</p>`:''}</div>`;
+}
+function cardActions(){
+  const mi=S.players.findIndex(p=>p.id===myId());if(mi<0||!S.neg)return '';
+  const h=S.players[mi].hand,N=S.neg,sp=SPACES[N.space],cols=[...sp.main,...sp.opt],b=[];
+  for(const c of COLORS)if(h.includes('F'+c)&&!(N.extra[c]||[]).includes(mi))b.push(['family',{c},`👔 ลงทีม${CNAME[c]}`]);
+  for(const card of new Set(h.filter(x=>x[0]==='T')))for(const c of cols){if(card!=='T*'&&card!=='T'+c)continue;
+    if(S.tiles[c]!=null&&!N.travel[c])b.push(['travel',{c,card,target:'tile'},`✈ ส่งทีม${CNAME[c]} ของ ${S.players[S.tiles[c]].name} ไปเที่ยว${card==='T*'?' (ขาว)':''}`]);
+    for(const q of (N.extra[c]||[]))b.push(['travel',{c,card,target:q},`✈ ส่งการ์ดทีม${CNAME[c]} ของ ${S.players[q].name} ไปเที่ยว`]);}
+  if(h.includes('B')&&N.boss!==mi)b.push(['boss',{},'👑 อย่าซ่ากับบอส! (ยึดบอส)']);
+  if(h.filter(x=>x==='D').length>=3){const free=COLORS.filter(c=>S.tiles[c]==null);for(const c of COLORS)if(S.tiles[c]!==mi&&(!free.length||free.includes(c)))b.push(['buyout',{c},`🤝 ซื้อตัวทีม${CNAME[c]}${S.tiles[c]!=null?' จาก '+S.players[S.tiles[c]].name:''}`]);}
+  if(h.includes('S')&&N.last&&N.last.by!==mi)b.push(['stop',{},'🛑 หยุด! ยกเลิกการ์ดล่าสุด']);
+  window._ca=b;
+  return b.length?`<div class="row">${b.map((x,i)=>`<button data-ca="${i}">${esc(x[2])}</button>`).join('')}</div>`:'<p class="note">ยังไม่มีการ์ดที่ใช้ได้ตอนนี้</p>';
+}
+function turnHtml(){
+  const mi=S.players.findIndex(p=>p.id===myId());
+  if(S.neg||mi!==S.turn)return `<p class="note">${S.neg?'':'รอ '+esc(S.players[S.turn].name)+' เล่น…'}</p>`;
+  const done=S.done[S.pos];
+  return `<div class="panel" style="border-color:var(--y)"><h2>ตาของคุณ!</h2><div class="row">
+   ${S.step==='start'?`<button class="go" id="ro">🎲 ทอยลูกเต๋า</button>`:`<button class="go" id="dr">จั่วการ์ด 3 ใบ</button>`}
+   <button id="op" ${done?'disabled':''}>เปิดเจรจาที่ช่อง ${S.pos+1}${done?' (ปิดไปแล้ว)':''}</button></div></div>`;
+}
+function overHtml(){const r=S.players.map(p=>p).sort((a,b)=>b.money-a.money);
+  return `<div class="panel"><h2>🏆 ${esc(r[0].name)} คือบอสตัวจริง!</h2><table>${r.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.name)}</td><td style="text-align:right" class="k">$${p.money} ล้าน</td></tr>`).join('')}</table></div>`}
+function gameHtml(){
+  const mi=S.players.findIndex(p=>p.id===myId());
+  const sel=mode==='local'?`<div class="panel row"><b>กำลังเล่นเป็น:</b><select id="vw">${S.players.map((p,i)=>`<option value="${i}" ${i===viewer?'selected':''}>${esc(p.name)}</option>`).join('')}</select><span class="note">ผลัดกันถือเครื่อง แล้วเลือกชื่อตัวเอง</span></div>`:'';
+  return `${sel}<div class="game"><div class="stack">${boardHtml()}<div class="panel"><h2>การ์ดในมือ${mi>=0?` (${S.players[mi].hand.length}/12)`:''}</h2>
+   ${mi>=0?`<div class="hand">${[...S.players[mi].hand].sort().map(cardHtml).join('')||'<p class="note">ไม่มีการ์ด</p>'}</div>`:'<p class="note">คุณเป็นผู้ชม</p>'}</div></div>
+   <div class="stack">${S.phase==='over'?overHtml():''}${S.phase==='play'?turnHtml():''}${S.neg?negHtml()+`<div class="panel"><h2>เล่นการ์ดอิทธิพล</h2>${cardActions()}</div>`:''}
+   <div class="panel"><h2>ผู้เล่น</h2>${playersHtml()}</div>
+   <div class="panel"><h2>บันทึก</h2><div class="log">${S.log.slice().reverse().map(l=>`<div>${esc(l)}</div>`).join('')}</div></div></div></div>`;
+}
+function bindGame(){
+  const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
+  if($('#vw'))$('#vw').onchange=e=>{viewer=+e.target.value;draft=null;render()};
+  on('#ro',()=>act('roll'));on('#dr',()=>act('draw'));on('#op',()=>act('open'));
+  on('#ac',()=>act('accept'));on('#rj',()=>act('reject'));on('#fl',()=>act('fail'));on('#cl',()=>act('close'));
+  document.querySelectorAll('[data-inc]').forEach(e=>e.onchange=()=>{const c=e.dataset.inc;draft.include=e.checked?[...new Set([...draft.include,c])]:draft.include.filter(x=>x!==c)});
+  document.querySelectorAll('[data-off]').forEach(e=>{e.oninput=()=>{draft.offers[e.dataset.off]=+e.value||0};e.onblur=()=>setTimeout(render,50)});
+  on('#sd',()=>act('setdeal',{include:draft.include,offers:draft.offers}));
+  document.querySelectorAll('[data-ca]').forEach(e=>e.onclick=()=>{const x=window._ca[+e.dataset.ca];act(x[0],x[1])});
+  if(mode==='local'&&!S.neg&&S.phase==='play'&&viewer!==S.turn){viewer=S.turn;setTimeout(render,0)}
+}
+render();
+{const h=(location.hash||'').slice(1).toUpperCase();
+ if(/^[A-Z]{5}$/.test(h)){ if(ls.get('boss_hosting')===h&&ls.get('boss_host_'+h)) hostRoom(h); else joinRoom(h); } }
+}
+</script></body></html>
