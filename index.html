@@ -51,6 +51,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .badge{font-size:12px;background:var(--felt);color:#fff;border-radius:6px;padding:1px 6px;font-family:Kanit}
 .hand{display:flex;flex-wrap:wrap;gap:8px}
 .cdi{width:100px;min-height:0;padding:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;color:var(--ink);cursor:zoom-in}.cdi img{width:100px;aspect-ratio:300/420;object-fit:cover;border-radius:9px;box-shadow:0 3px 8px #0004;transition:transform .15s}.cdi:hover img{transform:translateY(-4px)}
+.alertbox{background:var(--hot);color:#fff;padding:28px 32px;border-radius:20px;text-align:center;max-width:90vw;box-shadow:0 10px 40px #000;animation:shake .5s}@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
 .zoom{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:20;cursor:zoom-out}.zoom img{max-width:92vw;max-height:88vh;border-radius:18px;box-shadow:0 10px 40px #000}
 .cd{width:78px;min-height:104px;border-radius:10px;padding:6px;font-size:13px;font-family:Kanit;color:#fff;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 3px 8px #0003;text-align:center}
 .cd .ic{font-size:26px}
@@ -159,6 +160,13 @@ function endNeg(S, nextFrom){
 function snap(S){ return JSON.stringify({tiles:S.tiles,neg:{...S.neg,last:null}}); }
 
 function apply(S,a){
+  const had=S.neg&&S.neg.closing;
+  const e=apply0(S,a);
+  if(!e&&had&&S.neg&&S.neg.closing===had&&!['finalize','close','accept'].includes(a.type)){S.neg.closing=0;log(S,'⏸ มีคนแทรก! ยกเลิกการนับถอยหลังปิดดีล')}
+  return e;
+}
+function alertTo(S,to,msg){S.alertN=(S.alertN||0)+1;S.alert={n:S.alertN,to,msg}}
+function apply0(S,a){
   const p=pidx(S,a.by);
   const t=a.type;
   if(t==='create'){
@@ -239,7 +247,8 @@ function apply(S,a){
     if(p===N.boss) return 'คุณเป็นบอสอยู่แล้ว';
     const before=snap(S);
     if(!takeCard(S,p,'B')) return 'ไม่มีการ์ดบอส';
-    N.boss=p; N.offers={}; N.accepted={};
+    const oldBoss=N.boss; N.boss=p; N.offers={}; N.accepted={};
+    alertTo(S,oldBoss,`👑 คุณโดนยึดตำแหน่งบอส! โดย ${nm(S,p)}`);
     log(S,`"อย่าซ่ากับบอส!" ${nm(S,p)} ยึดตำแหน่งบอส`);
     N.last={type:'boss',by:p,snap:before}; return;
   }
@@ -252,7 +261,7 @@ function apply(S,a){
     const before=snap(S);
     for(let i=0;i<3;i++) takeCard(S,p,'D');
     const old=S.tiles[c]; S.tiles[c]=p; delete N.travel[c];
-    if(old!=null) delete N.accepted[old];
+    if(old!=null){ delete N.accepted[old]; alertTo(S,old,`🚨 คุณโดนขโมยนักลงทุนทีม${CNAME[c]}! โดย ${nm(S,p)}`); }
     log(S,`${nm(S,p)} ซื้อตัวนักลงทุนทีม${CNAME[c]}${old!=null?' จาก '+nm(S,old):''}`);
     N.last={type:'buyout',by:p,snap:before}; return;
   }
@@ -280,7 +289,15 @@ function apply(S,a){
   }
   if(t==='close'){
     if(p!==N.boss) return 'เฉพาะบอส';
+    if(N.closing) return 'กำลังนับถอยหลังอยู่แล้ว';
     const err=closeProblem(S); if(err) return err;
+    N.closeSeq=(N.closeSeq||0)+1; N.closing=N.closeSeq;
+    log(S,`⏳ บอส ${nm(S,p)} กำลังปิดดีล… ใครจะแทรกต้องเล่นการ์ดภายใน 5 วินาที!`); return;
+  }
+  if(t==='finalize'){
+    if(!N.closing||a.seq!==N.closing) return 'หมดเวลาแล้ว';
+    N.closing=0;
+    const err=closeProblem(S); if(err){ log(S,'ปิดดีลไม่สำเร็จ: '+err); return; }
     const pay=payout(S); let given=0;
     for(const k in N.offers){ const q=+k; if(q===N.boss||!N.accepted[q]) continue; S.players[q].money+=N.offers[k]; given+=N.offers[k]; }
     S.players[N.boss].money+=pay-given;
@@ -297,6 +314,7 @@ function apply(S,a){
   }
   if(t==='fail'){
     if(p!==N.boss) return 'เฉพาะบอส';
+    if(N.closing) return 'กำลังนับถอยหลังปิดดีล';
     log(S,`💥 การเจรจาล้มเหลว`); endNeg(S,N.boss); return;
   }
   return 'คำสั่งไม่รู้จัก';
@@ -328,7 +346,18 @@ const PREFIX='bossdeal-th-v1-';
 const db=true;
 
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2800)}
-function recompute(){actions.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);S=replay(actions).S;render()}
+let finTimer=null,finSeq=0,seenAlert=-1,closeSeen=0,closeStart=0;
+function recompute(){actions.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);S=replay(actions).S;
+  const N=S.neg;
+  if(N&&N.closing){ if(closeSeen!==S.dealNo+'-'+N.closing){closeSeen=S.dealNo+'-'+N.closing;closeStart=Date.now()} }
+  if((mode==='local'||isHost)&&N&&N.closing&&finSeq!==closeSeen){ finSeq=closeSeen; const sq=N.closing,dn=S.dealNo; clearTimeout(finTimer);
+    finTimer=setTimeout(()=>{ if(S.neg&&S.neg.closing===sq&&S.dealNo===dn) hostApply({by:S.players[S.neg.boss].id,type:'finalize',seq:sq}) },5000) }
+  const al=S.alert; if(seenAlert<0) seenAlert=S.alertN||0;
+  else if(al&&al.n>seenAlert){ seenAlert=al.n; const target=S.players[al.to];
+    if(mode==='local'||(target&&target.id===me)) showAlert(al.msg); else if(target) toast(target.name+': '+al.msg.replace('คุณ','')) }
+  render()}
+function showAlert(m){const z=document.createElement('div');z.className='zoom';z.innerHTML='<div class="alertbox"><div class="k" style="font-size:clamp(24px,5vw,40px)"></div><button class="go" style="margin-top:16px">รับทราบ</button></div>';z.querySelector('.k').textContent=m;z.onclick=()=>z.remove();document.body.appendChild(z);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
+setInterval(()=>{const e=document.getElementById('cdown');if(!e||!S||!S.neg||!S.neg.closing)return;const r=Math.max(0,5-(Date.now()-closeStart)/1000);e.textContent=r.toFixed(1)},100);
 function seq(){return String(actions.length).padStart(6,'0')+'-'+Math.random().toString(36).slice(2,6)}
 function myId(){return mode==='local'?(S&&S.players[viewer]?S.players[viewer].id:'L0'):me}
 function persist(){if(isHost)ls.set('boss_host_'+room,JSON.stringify(actions))}
@@ -450,7 +479,8 @@ function negHtml(){
   } else if(mi>=0&&providersOf(S,mi).length){
     ctl=`<p>บอสเสนอให้คุณ <b class="k" style="color:var(--money)">$${N.offers[mi]||0} ล้าน</b> ${N.accepted[mi]?'— คุณตกลงแล้ว':''}</p><div class="row"><button class="go" id="ac">ตกลง</button><button id="rj">ปฏิเสธ / ต่อรอง</button></div>`;
   } else ctl='<p class="note">คุณไม่มีทีมในดีลนี้ — ใช้การ์ดอิทธิพลเพื่อแทรกได้</p>';
-  return `<div class="panel"><h2>🤝 เจรจาดีล #${S.dealNo} · ช่อง ${N.space+1}</h2>
+  const cdn=N.closing?`<div class="panel" style="background:var(--y);color:#1e1630;border-color:var(--y);text-align:center"><div class="k" style="font-size:22px">⏳ บอสกำลังปิดดีล!</div><div class="k" style="font-size:56px;line-height:1" id="cdown">5.0</div><div>ใครจะแทรก ต้องเล่นการ์ดเดี๋ยวนี้!</div></div>`:'';
+  return cdn+`<div class="panel"><h2>🤝 เจรจาดีล #${S.dealNo} · ช่อง ${N.space+1}</h2>
    <p>ต้องการนักลงทุน <b>${sp.n}</b> ทีม · เงินดีล <b class="k" style="color:var(--money)">$${pay} ล้าน</b> · บอส <b>${esc(S.players[N.boss].name)}</b></p>
    <table><tr><th></th><th>ทีม</th><th>ผู้ที่ใช้ทีมนี้ได้</th></tr>${rows}</table>${ctl}
    ${N.last?`<p class="note">การ์ดล่าสุดที่หยุดได้: ${({travel:'เดินทาง',boss:'บอส',buyout:'ซื้อตัว'})[N.last.type]} โดย ${esc(S.players[N.last.by].name)}</p>`:''}</div>`;
