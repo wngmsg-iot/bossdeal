@@ -50,6 +50,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .pl .m{font-family:Kanit;color:var(--money);font-size:18px;white-space:nowrap}
 .badge{font-size:12px;background:var(--felt);color:#fff;border-radius:6px;padding:1px 6px;font-family:Kanit}
 .hand{display:flex;flex-wrap:wrap;gap:8px}
+.cdi{width:100px;min-height:0;padding:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;color:var(--ink);cursor:zoom-in}.cdi img{width:100px;aspect-ratio:300/420;object-fit:cover;border-radius:9px;box-shadow:0 3px 8px #0004;transition:transform .15s}.cdi:hover img{transform:translateY(-4px)}
+.zoom{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:20;cursor:zoom-out}.zoom img{max-width:92vw;max-height:88vh;border-radius:18px;box-shadow:0 10px 40px #000}
 .cd{width:78px;min-height:104px;border-radius:10px;padding:6px;font-size:13px;font-family:Kanit;color:#fff;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 3px 8px #0003;text-align:center}
 .cd .ic{font-size:26px}
 table{border-collapse:collapse;width:100%}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
@@ -366,7 +368,8 @@ function joinRoom(code){
 }
 const dot=(c,o)=>`<span class="dot${o?' opt':''}" style="background:var(--${c})" title="${CNAME[c]}"></span>`;
 const chip=c=>`<span class="chip"><i style="background:var(--${c})"></i>${CNAME[c]}</span>`;
-function cardHtml(c){const bg=c[0]==='F'||c[0]==='T'&&c[1]!=='*'?`var(--${c[1]})`:c==='T*'?'#8a94a6':CBG[c];return `<div class="cd" style="background:${bg}"><span class="ic">${ICON[c[0]]}</span><span>${esc(cardName(c))}</span></div>`}
+function cardImg(c){return c[0]==='F'?'f-'+c[1]:c[0]==='T'?(c[1]==='*'?'t-w':'t-'+c[1]):({B:'b',D:'d',S:'s'})[c]}
+function cardHtml(c){const n=esc(cardName(c)),src='cards/'+cardImg(c)+'.webp';return `<button class="cdi" data-zoom="${src}" title="${n}"><img src="${src}" alt="${n}" loading="lazy"><span>${n}</span></button>`}
 
 function render(){
   const H=$('#hdr');
@@ -485,6 +488,7 @@ function gameHtml(){
    <div class="panel"><h2>บันทึก</h2><div class="log">${S.log.slice().reverse().map(l=>`<div>${esc(l)}</div>`).join('')}</div></div></div></div>`;
 }
 function bindGame(){
+  document.querySelectorAll('[data-zoom]').forEach(e=>e.onclick=()=>{const z=document.createElement('div');z.className='zoom';const i=document.createElement('img');i.src=e.dataset.zoom;z.appendChild(i);z.onclick=()=>z.remove();document.body.appendChild(z)});
   const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
   if($('#vw'))$('#vw').onchange=e=>{viewer=+e.target.value;draft=null;render()};
   on('#ro',()=>act('roll'));on('#dr',()=>act('draw'));on('#op',()=>act('open'));
