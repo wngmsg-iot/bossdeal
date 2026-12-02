@@ -389,7 +389,7 @@ function hostRoom(code,first){
   });
 }
 let hostTry=0,joinTry=0,joinTimer=null,wakeLock=null;
-const ICE={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}};
+const ICE={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.relay.metered.ca:80'},{urls:'turn:global.relay.metered.ca:80',username:'f44e635ceed6ace80e18ee63',credential:'PnqYX7JusouDskHY'},{urls:'turn:global.relay.metered.ca:80?transport=tcp',username:'f44e635ceed6ace80e18ee63',credential:'PnqYX7JusouDskHY'},{urls:'turn:global.relay.metered.ca:443',username:'f44e635ceed6ace80e18ee63',credential:'PnqYX7JusouDskHY'},{urls:'turns:global.relay.metered.ca:443?transport=tcp',username:'f44e635ceed6ace80e18ee63',credential:'PnqYX7JusouDskHY'}]}};
 const TURN_URL=''; // ใส่ลิงก์ Metered เมื่อได้ API Key
 async function peerOpts(){if(!TURN_URL)return ICE;try{const r=await fetch(TURN_URL);const ice=await r.json();if(Array.isArray(ice)&&ice.length)return {config:{iceServers:[...ICE.config.iceServers,...ice]}}}catch(e){}return ICE}
 async function keepAwake(){try{if(navigator.wakeLock&&isHost&&!wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}}catch(e){}}
