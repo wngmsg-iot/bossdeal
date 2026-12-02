@@ -378,22 +378,39 @@ function hostRoom(code,first){
   ls.set('boss_hosting',code);try{location.hash=code}catch(e){}
   note='กำลังเปิดห้อง…';recompute();
   if(first&&!actions.length)hostApply(first);
-  peer=new Peer(PREFIX+code);
-  peer.on('open',()=>{note='';render()});
+  keepAwake();
+  peerOpts().then(o=>{ if(!isHost||room!==code)return; peer=new Peer(PREFIX+code,o);
+  peer.on('open',()=>{note='';hostTry=0;render()});
   peer.on('connection',c=>{conns.push(c);c.on('open',()=>c.send({t:'all',actions}));
     c.on('data',d=>{if(d&&d.t==='act'&&d.a&&typeof d.a==='object'){const err=hostApply({...d.a});if(err&&c.open)c.send({t:'err',msg:err})}});
     c.on('close',()=>{conns=conns.filter(z=>z!==c)})});
   peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
-  peer.on('error',e=>{if(e.type==='unavailable-id'){note='เปิดห้องซ้ำไม่ได้ (อาจเปิดหน้าเกมไว้ 2 แท็บ) — ปิดแท็บอื่นแล้วรีเฟรช'}else if(e.type!=='peer-unavailable'){note='เชื่อมต่อมีปัญหา: '+e.type}render()});
+  peer.on('error',e=>{if(e.type==='unavailable-id'&&(hostTry=(hostTry||0)+1)<6){note='กำลังเปิดห้องคืน… (รอสักครู่)';render();setTimeout(()=>{if(isHost&&room===code)hostRoom(code)},4000);return}if(e.type==='unavailable-id'){note='เปิดห้องซ้ำไม่ได้ (อาจเปิดหน้าเกมไว้ 2 แท็บ) — ปิดแท็บอื่นแล้วรีเฟรช'}else if(e.type!=='peer-unavailable'){note='เชื่อมต่อมีปัญหา: '+e.type}render()});
+  });
 }
-function joinRoom(code){
-  closePeer();isHost=false;mode='online';room=code;actions=[];S=null;note='กำลังเชื่อมต่อห้อง…';
+let hostTry=0,joinTry=0,joinTimer=null,wakeLock=null;
+const ICE={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}};
+const TURN_URL=''; // ใส่ลิงก์ Metered เมื่อได้ API Key
+async function peerOpts(){if(!TURN_URL)return ICE;try{const r=await fetch(TURN_URL);const ice=await r.json();if(Array.isArray(ice)&&ice.length)return {config:{iceServers:[...ICE.config.iceServers,...ice]}}}catch(e){}return ICE}
+async function keepAwake(){try{if(navigator.wakeLock&&isHost&&!wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake();if(isHost&&peer&&peer.disconnected)try{peer.reconnect()}catch(e){}}});
+function joinRoom(code,retry){
+  clearTimeout(joinTimer);closePeer();isHost=false;mode='online';room=code;
+  if(!retry){joinTry=0;actions=[];S=null}
+  joinTry++;note=joinTry>1?`ต่อไม่ติด กำลังลองใหม่… (ครั้งที่ ${joinTry})`:'กำลังเชื่อมต่อห้อง…';
   try{location.hash=code}catch(e){}render();
-  peer=new Peer();
+  const fail=()=>{if(room!==code||isHost||(hostConn&&hostConn.open))return;
+    if(joinTry<4)joinRoom(code,true);
+    else{note='เชื่อมต่อห้องไม่สำเร็จ 😢 — ลองต่อ Wi-Fi แทนเน็ตมือถือ หรือให้คนสร้างห้องเปิดหน้าเกมค้างไว้ แล้วกดรีเฟรช';render()}};
+  joinTimer=setTimeout(fail,10000);
+  peerOpts().then(o=>{if(room!==code||isHost)return;
+  peer=new Peer(o);
   peer.on('open',()=>{hostConn=peer.connect(PREFIX+code,{reliable:true});
+    hostConn.on('open',()=>{clearTimeout(joinTimer);joinTry=0});
     hostConn.on('data',d=>{if(d&&d.t==='all'&&Array.isArray(d.actions)){note='';actions=d.actions;recompute()}else if(d&&d.t==='err')toast(String(d.msg))});
-    hostConn.on('close',()=>{if(room!==code||isHost)return;note='หลุดจากห้อง กำลังต่อใหม่…';render();setTimeout(()=>{if(room===code&&!isHost)joinRoom(code)},2500)})});
-  peer.on('error',e=>{if(e.type==='peer-unavailable')note='ไม่พบห้องนี้ หรือเจ้าของห้องปิดหน้าเกมไปแล้ว';else note='เชื่อมต่อมีปัญหา: '+e.type;render()});
+    hostConn.on('close',()=>{if(room!==code||isHost)return;note='หลุดจากห้อง กำลังต่อใหม่…';render();setTimeout(()=>{if(room===code&&!isHost)joinRoom(code,true)},2500)})});
+  peer.on('error',e=>{if(e.type==='peer-unavailable'){clearTimeout(joinTimer);note='ไม่พบห้องนี้ — เจ้าของห้องอาจปิดหน้าเกม หรือจอดับอยู่ (ให้เขาเปิดหน้าเกมแล้วรีเฟรชอีกที)';render()}else{note='เชื่อมต่อมีปัญหา ('+e.type+') กำลังลองใหม่…';render();clearTimeout(joinTimer);setTimeout(fail,1500)}});
+  });
 }
 const dot=(c,o)=>`<span class="dot${o?' opt':''}" style="background:var(--${c})" title="${CNAME[c]}"></span>`;
 const chip=c=>`<span class="chip"><i style="background:var(--${c})"></i>${CNAME[c]}</span>`;
